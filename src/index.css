@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@layer base {
+    body {
+        background-image: url('/bg-image.jpg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        height: screen;
+        width: 100%;
+    }
+}
