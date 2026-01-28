@@ -22,11 +22,22 @@ const App = () => {
         if (!city) return; // do not fetch if city is empty
         setLoading(true); // start Spinner
         try {
-            const url = `${API_BASE_URL}?q=${city}&appid=${API_KEY}&units=${API_OPTIONS.units}&lang=${API_OPTIONS.lang}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('Failed to fetch weather data');
-            const data = await response.json();
-            setWeatherData(data);
+            //Current weather  URL
+            const weatherUrl = `${API_BASE_URL}?q=${city}&appid=${API_KEY}&units=${API_OPTIONS.units}&lang=${API_OPTIONS.lang}`;
+            //Forecast URL
+            const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${API_KEY}&units=${API_OPTIONS.units}`;
+
+            const [weatherResponse, forecastResponse] = await Promise.all([
+                fetch(weatherUrl),
+                fetch(forecastUrl)
+            ]);
+
+            const weatherData = await weatherResponse.json();
+            const forecastData = await forecastResponse.json();
+
+            //Filter forecast to get only one entry per day(usually at 12:00:00)
+            const dailyForecast = forecastData.list.filter(reading => reading.dt_txt.includes('12:00:00'))
+            setWeatherData({...weatherData, daily: dailyForecast});
         } catch (error) {
             console.error('Error fetching data', error);
         } finally {
@@ -97,7 +108,7 @@ const App = () => {
                                                     <FaEye />
                                                     <div className='flex flex-col space-y-2'>
                                                         <h1 className='text-white font-serif'>Visibility</h1>
-                                                        <p className='text-white font-serif'>10.0 km</p>
+                                                        <p className='text-white font-serif'>{ (weatherData.visibility / 1000).toFixed(1) } km</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -166,86 +177,31 @@ const App = () => {
                                                 <p className='text-white font-serif ml-3'>5 Day Forecast</p>
                                             </div>
                                             <div className='flex flex-col my-4 space-y-2'>
-                                                <div className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
-                                                    <div className='flex flex-row items-center justify-between space-x-2'>
-                                                        <FaSun className='text-white' />
-                                                        <div className='flex flex-col space-y-2'>
-                                                            <h1 className='text-white font-serif'>Today</h1>
-                                                            <p className='text-white font-serif'>Clouds</p>
+                                                {weatherData.daily.map((day, index) => {
+                                                    //Create a Luxon data for each forecast day
+                                                    const forecastDate = DateTime.fromSeconds(day.dt).setZone('UTC').plus({ minutes: offsetInMinutes });
+                                                    return (
+                                                        <div key={index} className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
+                                                            <div className='flex flex-row items-center justify-between space-x-2'>
+                                                                <FaCloud className='text-white' />
+                                                                <div className='flex flex-col space-y-1'>
+                                                                    {/*Real Date: e.g., Thu,Aug 28*/}
+                                                                    <h1 className='text-white font-serif'>
+                                                                        {index === 0 ? 'Tomorrow' : forecastDate.toFormat('ccc, MMM dd')}
+                                                                    </h1>
+                                                                    <p className='text-white text-xs capitalize'>{day.weather[0].description}</p>
+                                                                </div>
+                                                                <div className='flex flex-row items-center justify-center'>
+                                                                    <p className='text-white'>{day.pop * 100}%</p>
+                                                                </div>
+                                                                <div className='flex flex-col text-right'>
+                                                                    <p className='text-white font-serif'>{day.main.temp_max.toFixed()}&deg;c</p>
+                                                                    <p className='text-gray-400 text-xs font-serif'>{day.main.temp_min.toFixed()}&deg;c</p>
+                                                                </div>
+                                                            </div>
                                                         </div>
-                                                        <div className='flex flex-row items-center justify-center'>
-                                                            <p className='text-white'>0%</p>
-                                                        </div>
-                                                        <div className='flex flex-col'>
-                                                            <p className='text-white font-serif'>17&deg;</p>
-                                                            <p className='text-white font-serif'>17&deg;</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
-                                                    <div className='flex flex-row items-center justify-between space-x-2'>
-                                                        <FaCloud className='text-white' />
-                                                        <div className='flex flex-col space-y-2'>
-                                                            <h1 className='text-white font-serif'>Thu, Aug 28</h1>
-                                                            <p className='text-white font-serif'>Clouds</p>
-                                                        </div>
-                                                        <div className='flex flex-row items-center justify-center'>
-                                                            <p className='text-white'>0%</p>
-                                                        </div>
-                                                        <div className='flex flex-col'>
-                                                            <p className='text-white font-serif'>25&deg;</p>
-                                                            <p className='text-white font-serif'>25&deg;</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
-                                                    <div className='flex flex-row items-center justify-between space-x-2'>
-                                                        <FaCloud className='text-white' />
-                                                        <div className='flex flex-col space-y-2'>
-                                                            <h1 className='text-white font-serif'>Fri, Aug 29</h1>
-                                                            <p className='text-white font-serif'>Clouds</p>
-                                                        </div>
-                                                        <div className='flex flex-row items-center justify-center'>
-                                                            <p className='text-white'>0%</p>
-                                                        </div>
-                                                        <div className='flex flex-col'>
-                                                            <p className='text-white font-serif'>24&deg;</p>
-                                                            <p className='text-white font-serif'>24&deg;</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
-                                                    <div className='flex flex-row items-center justify-between space-x-2'>
-                                                        <FaCloud className='text-white' />
-                                                        <div className='flex flex-col space-y-2'>
-                                                            <h1 className='text-white font-serif'>Sat, Aug 30</h1>
-                                                            <p className='text-white font-serif'>Clouds</p>
-                                                        </div>
-                                                        <div className='flex flex-row items-center justify-center'>
-                                                            <p className='text-white'>0%</p>
-                                                        </div>
-                                                        <div className='flex flex-col'>
-                                                            <p className='text-white font-serif'>24&deg;</p>
-                                                            <p className='text-white font-serif'>24&deg;</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className='px-4 py-2 rounded-md shadow-md bg-gray-400/20'>
-                                                    <div className='flex flex-row items-center justify-between space-x-2'>
-                                                        <FaSun className='text-white' />
-                                                        <div className='flex flex-col space-y-2'>
-                                                            <h1 className='text-white font-serif'>Sun, Aug 31</h1>
-                                                            <p className='text-white font-serif'>Clouds</p>
-                                                        </div>
-                                                        <div className='flex flex-row items-center justify-center'>
-                                                            <p className='text-white'>0%</p>
-                                                        </div>
-                                                        <div className='flex flex-col'>
-                                                            <p className='text-white font-serif'>17&deg;</p>
-                                                            <p className='text-white font-serif'>17&deg;</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
                                     </div>
