@@ -8,5 +8,5 @@ export default defineConfig({
   server: {
     port: 3000,
   },
-  base: './Acess-Weather'
+  base: './Acess-Weather/'
 })
